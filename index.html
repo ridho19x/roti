@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Dashboard Penjualan Toko Roti - Final</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body{font-family:Segoe UI,Roboto,Arial;background:#f9f5f1;margin:0;color:#333}
+    nav{background:#8B4513;color:#fff;display:flex;justify-content:center;gap:14px;padding:12px;flex-wrap:wrap}
+    nav a{color:#fff;text-decoration:none;font-weight:600;cursor:pointer;padding:6px 10px;border-radius:6px}
+    nav a.active{background:rgba(255,255,255,0.1)}
+    .container{max-width:1100px;margin:20px auto;padding:0 16px}
+    
+    .hero{text-align:center;margin-top:30px}
+    .hero img{width:600px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.18)}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+    th{background:#f3e1d1;cursor:pointer}
+    .filters{margin:10px 0;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+    label{font-weight:600}
+    input,select{padding:6px;border-radius:6px;border:1px solid #ccc}
+    footer{text-align:center;color:#666;margin:20px 0;font-size:0.9rem}
+    .small{font-size:0.9rem;color:#666}
+    @media(max-width:600px){.hero img{width:90%}}
+  </style>
+</head>
+<body>
+  <nav>
+    <a data-section="dashboard" class="active">Dashboard</a>
+    <a data-section="executive">Executive Summary</a>
+    <a data-section="tanggal">Penjualan per Tanggal</a>
+    <a data-section="grafik">Grafik Penjualan</a>
+    <a data-section="terlaris">Bulan Terlaris</a>
+    <a data-section="pelanggan">Pelanggan</a>
+    <a data-section="ledger">Buku Besar</a>
+  </nav>
+
+  <div class="container">
+    <section id="dashboard" class="section card">
+      <div class="hero">
+        <img src="https://www.shutterstock.com/image-vector/cartoon-bread-various-sweet-breads-260nw-1673516311.jpg" alt="Toko Roti">
+        <h2>Selamat Datang di Dashboard Penjualan Toko Roti</h2>
+        <p class="small">Pantau performa toko, grafik penjualan, pelanggan, dan laporan keuangan di satu tempat.</p>
+      </div>
+    </section>
+
+    <section id="executive" class="section card" style="display:none;">
+      <h2>Executive Summary</h2>
+      <div id="summaryVals" class="small">Memuat...</div>
+    </section>
+
+    <section id="tanggal" class="section card" style="display:none;">
+      <h2>Penjualan per Tanggal</h2>
+      <div class="filters">
+        <label>Dari:</label><input type="date" id="fromDate">
+        <label>Sampai:</label><input type="date" id="toDate">
+        <label>Produk:</label><select id="productFilter"></select>
+        <button id="applyFilter">Terapkan Filter</button>
+      </div>
+      <table id="salesTable">
+        <thead>
+          <tr><th>Tanggal</th><th>Produk</th><th>Qty</th><th>Harga</th><th>Total</th><th>ID Pelanggan</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="grafik" class="section card" style="display:none;">
+      <h2>Grafik Penjualan</h2>
+      <canvas id="chartSales" height="160"></canvas>
+    </section>
+
+    <section id="terlaris" class="section card" style="display:none;">
+      <h2>Bulan Terlaris</h2>
+      <canvas id="bestMonthChart" height="120"></canvas>
+      <p id="bestMonthText" class="small"></p>
+    </section>
+
+    <section id="pelanggan" class="section card" style="display:none;">
+      <h2>Pelanggan</h2>
+      <table id="customersTable">
+        <thead><tr><th>ID</th><th>Nama</th><th>Telepon</th><th>Email</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section id="ledger" class="section card" style="display:none;">
+      <h2>Buku Besar</h2>
+      <table id="ledgerTable">
+        <thead><tr><th>Tanggal</th><th>Deskripsi</th><th>Debit</th><th>Kredit</th><th>Saldo</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+
+  <footer>© 2025 Toko Roti Lezat | Dashboard Penjualan Interaktif</footer>
+
+<script>
+function mulberry32(a){return function(){var t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+function formatRupiah(x){return Number(x||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");}
+const rand=mulberry32(42);
+const products=["Roti Coklat","Roti Keju","Roti Pisang","Donat","Croissant","Bolu Kukus"];
+const customers=Array.from({length:20},(_,i)=>({id:i+1,name:`Pelanggan ${i+1}`,phone:`0812${Math.floor(1000000+rand()*8999999)}`,email:`pelanggan${i+1}@mail.com`}));
+const start=new Date(2025,0,1);
+const sales=[];
+for(let i=0;i<200;i++){
+  const offset=Math.floor(rand()*300);
+  const d=new Date(start.getTime()+offset*86400000);
+  const p=products[Math.floor(rand()*products.length)];
+  const q=1+Math.floor(rand()*10);
+  const pr=5000+Math.floor(rand()*20000);
+  sales.push({date:d,product:p,qty:q,price:pr,total:q*pr,customer:1+Math.floor(rand()*20)});
+}
+sales.sort((a,b)=>a.date-b.date);
+const ledger=Array.from({length:30},(_,i)=>({date:new Date(start.getTime()+i*10*86400000),desc:`Transaksi ke-${i+1}`,debit:100000+Math.floor(rand()*400000),credit:100000+Math.floor(rand()*400000),saldo:1000000+Math.floor(rand()*9000000)}));
+const ctx=document.getElementById('chartSales').getContext('2d');
+let chartSales;
+function updateSummary(){
+  const tot=sales.reduce((a,b)=>a+b.total,0);
+  const top=Object.entries(sales.reduce((a,b)=>{a[b.product]=(a[b.product]||0)+b.qty;return a;},{})).sort((a,b)=>b[1]-a[1])[0];
+  document.getElementById('summaryVals').innerHTML=`Total Penjualan: <b>Rp ${formatRupiah(tot)}</b><br>Produk Terlaris: <b>${top[0]}</b>`;
+}
+function fillProductFilter(){
+  const sel=document.getElementById('productFilter');
+  sel.innerHTML='<option value="all">Semua Produk</option>'+products.map(p=>`<option>${p}</option>`).join('');
+}
+function renderTable(data){
+  const tb=document.querySelector('#salesTable tbody');
+  tb.innerHTML=data.map(s=>`<tr><td>${s.date.toISOString().slice(0,10)}</td><td>${s.product}</td><td>${s.qty}</td><td>${formatRupiah(s.price)}</td><td>${formatRupiah(s.total)}</td><td>${s.customer}</td></tr>`).join('');
+}
+function renderChart(data){
+  const grouped={};
+  data.forEach(s=>{
+    const d=s.date.toISOString().slice(0,10);
+    grouped[d]=(grouped[d]||0)+s.total;
+  });
+  const labels=Object.keys(grouped).sort();
+  const vals=labels.map(l=>grouped[l]);
+  if(chartSales)chartSales.destroy();
+  chartSales=new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'Penjualan (Rp)',data:vals,borderColor:'#8B4513',backgroundColor:'rgba(139,69,19,0.2)',tension:0.3}]},options:{scales:{y:{ticks:{callback:v=>'Rp '+formatRupiah(v)}}}}});
+}
+function filterData(){
+  const f=document.getElementById('fromDate').value, t=document.getElementById('toDate').value, p=document.getElementById('productFilter').value;
+  return sales.filter(s=>{
+    const d=s.date.toISOString().slice(0,10);
+    const inDate=(!f||d>=f)&&(!t||d<=t);
+    const inProd=p==='all'||s.product===p;
+    return inDate&&inProd;
+  });
+}
+document.getElementById('applyFilter').addEventListener('click',()=>{
+  const filtered=filterData();
+  renderTable(filtered);
+  renderChart(filtered);
+});
+function renderBestMonth(){
+  const grouped={};
+  sales.forEach(s=>{
+    const key=`${s.date.getFullYear()}-${String(s.date.getMonth()+1).padStart(2,'0')}`;
+    grouped[key]=(grouped[key]||0)+s.total;
+  });
+  const sorted=Object.entries(grouped).sort((a,b)=>b[1]-a[1]);
+  const labels=sorted.map(x=>x[0]), vals=sorted.map(x=>x[1]);
+  const ctx2=document.getElementById('bestMonthChart').getContext('2d');
+  new Chart(ctx2,{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:'#D2B48C'}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'Rp '+formatRupiah(v)}}}}});
+  document.getElementById('bestMonthText').innerHTML=`Bulan dengan penjualan tertinggi adalah <b>${labels[0]}</b> dengan total Rp ${formatRupiah(vals[0])}.`;
+}
+function renderCustomers(){document.querySelector('#customersTable tbody').innerHTML=customers.map(c=>`<tr><td>${c.id}</td><td>${c.name}</td><td>${c.phone}</td><td>${c.email}</td></tr>`).join('');}
+function renderLedger(){document.querySelector('#ledgerTable tbody').innerHTML=ledger.map(l=>`<tr><td>${l.date.toISOString().slice(0,10)}</td><td>${l.desc}</td><td>${formatRupiah(l.debit)}</td><td>${formatRupiah(l.credit)}</td><td>${formatRupiah(l.saldo)}</td></tr>`).join('');}
+document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{
+  document.querySelectorAll('nav a').forEach(x=>x.classList.remove('active'));
+  a.classList.add('active');
+  document.querySelectorAll('.section').forEach(s=>s.style.display='none');
+  document.getElementById(a.dataset.section).style.display='block';
+  if(a.dataset.section==='grafik'){renderChart(sales);}
+  if(a.dataset.section==='terlaris'){renderBestMonth();}
+}));
+updateSummary();
+fillProductFilter();
+renderTable(sales);
+renderChart(sales);
+renderCustomers();
+renderLedger();
+</script>
+</body>
+</html>
